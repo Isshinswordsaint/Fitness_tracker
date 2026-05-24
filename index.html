@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CalTrack — Deficit Monitor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: #0e1a14;
+    color: #d4edda;
+    min-height: 100vh;
+    padding: 2rem 1rem;
+  }
+
+  .container { max-width: 620px; margin: 0 auto; }
+
+  .header {
+    display: flex; align-items: baseline; gap: 10px;
+    margin-bottom: 2.5rem;
+  }
+  .header h1 { font-size: 1.6rem; font-weight: 700; color: #7dffb0; letter-spacing: -0.5px; }
+  .header span {
+    font-family: 'DM Mono', monospace; font-size: 0.72rem;
+    color: #4a8c62; text-transform: uppercase; letter-spacing: 2px;
+    padding: 3px 8px; border: 1px solid #2a4a35; border-radius: 4px;
+  }
+
+  .tabs {
+    display: flex; margin-bottom: 2rem;
+    border: 1px solid #2a4a35; border-radius: 8px; overflow: hidden;
+  }
+  .tab-btn {
+    flex: 1; padding: 0.6rem 1rem; background: transparent;
+    border: none; color: #4a8c62; font-family: 'Syne', sans-serif;
+    font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: all 0.2s;
+  }
+  .tab-btn.active { background: #1a3a25; color: #7dffb0; }
+  .tab-btn:hover:not(.active) { background: #142010; color: #a0dfb8; }
+
+  .card {
+    background: #111e16; border: 1px solid #2a4a35;
+    border-radius: 12px; padding: 1.5rem; margin-bottom: 1.2rem;
+  }
+
+  .url-row { display: flex; gap: 8px; align-items: center; margin-bottom: 1.5rem; }
+  .url-label {
+    font-family: 'DM Mono', monospace; font-size: 0.72rem;
+    color: #4a8c62; white-space: nowrap; letter-spacing: 1px;
+  }
+  .url-input {
+    flex: 1; background: #0e1a14; border: 1px solid #2a4a35;
+    color: #d4edda; font-family: 'DM Mono', monospace; font-size: 0.8rem;
+    padding: 6px 10px; border-radius: 6px; outline: none;
+  }
+  .url-input:focus { border-color: #4a8c62; }
+
+  .macro-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;
+    margin-bottom: 1.2rem;
+  }
+  .field-group { display: flex; flex-direction: column; gap: 6px; }
+  .field-label {
+    font-family: 'DM Mono', monospace; font-size: 0.7rem;
+    color: #4a8c62; text-transform: uppercase; letter-spacing: 1.5px;
+  }
+  .field-sub { font-family: 'DM Mono', monospace; font-size: 0.62rem; color: #2d6040; }
+
+  .field-input {
+    background: #0e1a14; border: 1px solid #2a4a35;
+    color: #7dffb0; font-family: 'DM Mono', monospace; font-size: 1.1rem;
+    font-weight: 500; padding: 10px 12px; border-radius: 8px; outline: none;
+    width: 100%; transition: border-color 0.15s;
+  }
+  .field-input:focus { border-color: #7dffb0; }
+  .field-input::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+  .date-input {
+    background: #0e1a14; border: 1px solid #2a4a35;
+    color: #7dffb0; font-family: 'DM Mono', monospace; font-size: 0.95rem;
+    font-weight: 500; padding: 10px 12px; border-radius: 8px; outline: none;
+    width: 100%; transition: border-color 0.15s; color-scheme: dark;
+  }
+  .date-input:focus { border-color: #7dffb0; }
+
+  .preview-bar {
+    background: #0a1510; border: 1px solid #1e3828;
+    border-radius: 8px; padding: 1rem 1.2rem;
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 1.2rem;
+  }
+  .preview-item { text-align: center; }
+  .preview-val {
+    font-family: 'DM Mono', monospace; font-size: 1.3rem;
+    font-weight: 500; color: #7dffb0; display: block;
+  }
+  .preview-val.warn { color: #ffb347; }
+  .preview-val.err  { color: #ff6b6b; }
+  .preview-lbl {
+    font-size: 0.65rem; color: #4a8c62; letter-spacing: 1px;
+    text-transform: uppercase; margin-top: 2px; display: block;
+  }
+
+  .submit-btn {
+    width: 100%; padding: 0.85rem; background: #7dffb0; color: #0a1510;
+    border: none; border-radius: 8px; font-family: 'Syne', sans-serif;
+    font-size: 0.95rem; font-weight: 700; cursor: pointer; transition: all 0.2s;
+  }
+  .submit-btn:hover  { background: #9dffbf; transform: translateY(-1px); }
+  .submit-btn:active { transform: translateY(0); }
+  .submit-btn:disabled { background: #2a4a35; color: #4a6a55; cursor: not-allowed; transform: none; }
+
+  .alert {
+    border-radius: 8px; padding: 0.8rem 1rem;
+    font-family: 'DM Mono', monospace; font-size: 0.82rem;
+    line-height: 1.5; margin-top: 1rem;
+  }
+  .alert-ok  { background: #0d2b1a; border: 1px solid #2a6a40; color: #7dffb0; }
+  .alert-err { background: #2b0d0d; border: 1px solid #6a2a2a; color: #ff9999; }
+
+  .history-empty {
+    text-align: center; padding: 3rem 1rem;
+    font-family: 'DM Mono', monospace; color: #2d5040; font-size: 0.85rem;
+  }
+
+  /* History table */
+  .history-table {
+    width: 100%; border-collapse: collapse;
+    font-family: 'DM Mono', monospace; font-size: 0.82rem;
+  }
+  .history-table thead tr {
+    border-bottom: 1px solid #2a4a35;
+  }
+  .history-table th {
+    text-align: left; padding: 0.6rem 1rem;
+    color: #4a8c62; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 1.5px;
+    font-weight: 500;
+  }
+  .history-table td {
+    padding: 0.75rem 1rem; color: #a0dfb8;
+    border-bottom: 1px solid #1a2e20;
+  }
+  .history-table tr:last-child td { border-bottom: none; }
+  .history-table tr:hover td { background: #0d1f12; }
+  .deficit-cell {
+    color: #7dffb0; font-weight: 500;
+  }
+  .deficit-badge {
+    display: inline-block;
+    background: #0d2b1a; border: 1px solid #2a6a40;
+    border-radius: 4px; padding: 2px 8px;
+  }
+
+  .fetch-btn {
+    width: 100%; padding: 0.7rem; background: transparent;
+    border: 1px solid #2a4a35; color: #7dffb0; border-radius: 8px;
+    font-family: 'Syne', sans-serif; font-size: 0.85rem; font-weight: 600;
+    cursor: pointer; transition: all 0.2s; margin-bottom: 1.2rem;
+  }
+  .fetch-btn:hover { background: #1a3a25; border-color: #4a8c62; }
+
+  .divider { border: none; border-top: 1px solid #1e3828; margin: 1.2rem 0; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>CalTrack</h1>
+    <span>Deficit Monitor</span>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="showTab('log')">Log Intake</button>
+    <button class="tab-btn" onclick="showTab('history')">History</button>
+  </div>
+
+  <!-- LOG TAB -->
+  <div id="tab-log">
+    <div class="card">
+      <div class="url-row">
+        <span class="url-label">API →</span>
+        <input class="url-input" id="base-url" value="http://localhost:8000" placeholder="http://localhost:8000" />
+      </div>
+      <hr class="divider" />
+
+      <div class="field-group" style="margin-bottom:1.2rem;">
+        <label class="field-label">Date</label>
+        <input class="date-input" id="date" type="date" />
+      </div>
+
+      <hr class="divider" />
+
+      <div class="macro-grid">
+        <div class="field-group">
+          <label class="field-label">Proteins <span class="field-sub">4 kcal/g</span></label>
+          <input class="field-input" id="proteins" type="number" min="0" step="1" placeholder="0" oninput="updatePreview()" />
+        </div>
+        <div class="field-group">
+          <label class="field-label">Carbs <span class="field-sub">4 kcal/g</span></label>
+          <input class="field-input" id="carbs" type="number" min="0" step="1" placeholder="0" oninput="updatePreview()" />
+        </div>
+        <div class="field-group">
+          <label class="field-label">Fat <span class="field-sub">9 kcal/g</span></label>
+          <input class="field-input" id="fat" type="number" min="0" step="1" placeholder="0" oninput="updatePreview()" />
+        </div>
+        <div class="field-group">
+          <label class="field-label">Maintenance</label>
+          <input class="field-input" id="maintenance" type="number" min="0" step="1" placeholder="2000" oninput="updatePreview()" />
+        </div>
+      </div>
+
+      <div class="preview-bar">
+        <div class="preview-item">
+          <span class="preview-val" id="prev-kcal">—</span>
+          <span class="preview-lbl">Intake kcal</span>
+        </div>
+        <div class="preview-item">
+          <span class="preview-val" id="prev-maint">—</span>
+          <span class="preview-lbl">Maintenance</span>
+        </div>
+        <div class="preview-item">
+          <span class="preview-val" id="prev-deficit">—</span>
+          <span class="preview-lbl">Deficit</span>
+        </div>
+        <div class="preview-item">
+          <span class="preview-val" id="prev-status">—</span>
+          <span class="preview-lbl">Status</span>
+        </div>
+      </div>
+
+      <button class="submit-btn" id="submit-btn" onclick="submitIntake()">Log Intake</button>
+      <div id="alert-box"></div>
+    </div>
+  </div>
+
+  <!-- HISTORY TAB -->
+  <div id="tab-history" style="display:none;">
+    <button class="fetch-btn" onclick="fetchHistory()">↻ Refresh History</button>
+    <div id="history-content">
+      <div class="history-empty">No logs fetched yet.<br />Click refresh to load from API.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.getElementById('date').value = new Date().toISOString().split('T')[0];
+
+  function showTab(name) {
+    document.getElementById('tab-log').style.display = name === 'log' ? 'block' : 'none';
+    document.getElementById('tab-history').style.display = name === 'history' ? 'block' : 'none';
+    document.querySelectorAll('.tab-btn').forEach((btn, i) => {
+      btn.classList.toggle('active', (i === 0 && name === 'log') || (i === 1 && name === 'history'));
+    });
+    if (name === 'history') fetchHistory();
+  }
+
+  function getVals() {
+    return {
+      date:        document.getElementById('date').value,
+      proteins:    parseFloat(document.getElementById('proteins').value)    || 0,
+      carbs:       parseFloat(document.getElementById('carbs').value)       || 0,
+      fat:         parseFloat(document.getElementById('fat').value)         || 0,
+      maintenance: parseFloat(document.getElementById('maintenance').value) || 0
+    };
+  }
+
+  function updatePreview() {
+    const v = getVals();
+    const intake  = Math.round(v.proteins * 4 + v.carbs * 4 + v.fat * 9);
+    const deficit = v.maintenance - intake;
+    const defEl   = document.getElementById('prev-deficit');
+    const stEl    = document.getElementById('prev-status');
+
+    document.getElementById('prev-kcal').textContent  = intake || '—';
+    document.getElementById('prev-maint').textContent = v.maintenance || '—';
+
+    if (!v.maintenance) {
+      defEl.textContent = '—'; defEl.className = 'preview-val';
+      stEl.textContent  = '—'; stEl.className  = 'preview-val';
+      return;
+    }
+
+    defEl.textContent = deficit;
+    if (deficit >= 100 && deficit <= 200) {
+      defEl.className  = 'preview-val';
+      stEl.textContent = '✓ OK'; stEl.className = 'preview-val';
+    } else if (deficit < 100) {
+      defEl.className  = 'preview-val err';
+      stEl.textContent = 'Low'; stEl.className = 'preview-val err';
+    } else {
+      defEl.className  = 'preview-val warn';
+      stEl.textContent = 'High'; stEl.className = 'preview-val warn';
+    }
+  }
+
+  async function submitIntake() {
+    const v    = getVals();
+    const base = document.getElementById('base-url').value.replace(/\/$/, '');
+    const btn  = document.getElementById('submit-btn');
+    const alertBox = document.getElementById('alert-box');
+
+    if (!v.date) {
+      alertBox.innerHTML = `<div class="alert alert-err">✗ Please select a date.</div>`;
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Logging...';
+    alertBox.innerHTML = '';
+
+    try {
+      const res = await fetch(base + '/intake', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          date:                 v.date,
+          proteins:             v.proteins,
+          carbs:                v.carbs,
+          fat:                  v.fat,               // "fat" not "fats"
+          mantainance_calories: v.maintenance
+        })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        alertBox.innerHTML = `<div class="alert alert-ok">✓ ${data.message} — Deficit: <strong>${data.deficit} kcal</strong></div>`;
+      } else {
+        alertBox.innerHTML = `<div class="alert alert-err">✗ ${data.detail || JSON.stringify(data)}</div>`;
+      }
+    } catch (e) {
+      alertBox.innerHTML = `<div class="alert alert-err">✗ Could not reach API at ${base}. Is your FastAPI server running?</div>`;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Log Intake';
+    }
+  }
+
+  async function fetchHistory() {
+    const base = document.getElementById('base-url').value.replace(/\/$/, '');
+    const container = document.getElementById('history-content');
+    container.innerHTML = '<div class="history-empty">Loading...</div>';
+
+    try {
+      const res  = await fetch(base + '/History');
+      const data = await res.json();
+      const logs = data.history || [];
+
+      if (!logs.length) {
+        container.innerHTML = '<div class="history-empty">No records yet.<br/>Log some intake first.</div>';
+        return;
+      }
+
+      // DB only stores date + defi
+      const rows = logs.map((log, i) => `
+        <tr>
+          <td>${String(i + 1).padStart(3, '0')}</td>
+          <td>${log.date || '—'}</td>
+          <td class="deficit-cell"><span class="deficit-badge">−${log.defi} kcal</span></td>
+        </tr>
+      `).join('');
+
+      container.innerHTML = `
+        <div class="card" style="padding:0; overflow:hidden;">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Date</th>
+                <th>Deficit</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>`;
+    } catch (e) {
+      container.innerHTML = `<div class="history-empty" style="color:#ff9999;">Could not reach API. Is your FastAPI server running?</div>`;
+    }
+  }
+</script>
+</body>
+</html>
